@@ -824,7 +824,7 @@ fn collidingNames(gpa: Allocator, count: usize, comptime as_keys: bool) ![][]con
     var i: usize = 0;
     while (found < count) : (i += 1) {
         var buf: [16]u8 = undefined;
-        const name = try std.fmt.bufPrint(&buf, "k{d}", .{i});
+        const name = try std.mem.print(&buf, "k{d}", .{i});
         const key: Node = .{ .start = .{}, .end = .{}, .tag = schema.tag.str, .data = .{ .scalar = .{ .value = name, .style = .plain } } };
         const hash = if (as_keys) hashNode(.core, &key, 0) else std.hash.Wyhash.hash(0, name);
         if (hash & mask != 0) continue;

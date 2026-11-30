@@ -16,8 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # setup-zig is given no version: it installs build.zig.zon's
-# minimum_zig_version, so the pin lives in one place. zigvet and gnarl are
-# released binaries, each pinned by digest in .github/actions/vet-tools.
+# minimum_zig_version, so the pin lives in one place. zigvet, gnarl and
+# zigdep are released binaries, each pinned by digest in
+# .github/actions/vet-tools.
 jobs:
   check:
     name: format and docs
@@ -37,7 +38,8 @@ jobs:
 
   # The unit tests, the yaml-test-suite and its ratchet, the README's
   # examples, the yaml command end to end and the fuzz targets' seeded
-  # draws, with zigvet and gnarl; then the security suite and its catalog.
+  # draws, with zigvet, gnarl and zigdep; then the security suite and its
+  # catalog.
   test:
     name: test (${{ matrix.os }})
     strategy:

@@ -22,7 +22,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-    const test_step = b.step("test", "Run tests, zigvet and gnarl");
+    const test_step = b.step("test", "Run tests, zigvet, gnarl and zigdep");
     const harness = addTests(b, test_step, target, optimize, mod);
     const spec_harness = addSpecTests(b, test_step, target, optimize, mod);
 
@@ -32,7 +32,7 @@ pub fn build(b: *std.Build) void {
     // a panic, and ReleaseSafe is where they still panic. `zig build test
     // test-release` runs all three.
     const release_step = b.step("test-release", "Run the unit tests, examples and suite with yaml built ReleaseSafe and ReleaseFast");
-    for ([_]std.builtin.Optimize{ .safe, .fast }) |mode| {
+    for ([_]std.lang.Optimize{ .safe, .fast }) |mode| {
         const release_mod = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = mode });
         _ = addTests(b, release_step, target, mode, release_mod);
         _ = addSpecTests(b, release_step, target, mode, release_mod);
@@ -90,7 +90,7 @@ pub fn build(b: *std.Build) void {
     // on Linux one library serves glibc and musl.
     if (b.option([]const u8, "python-include", "Python's include directory, for pyyaml-zig (zig build python)")) |include| {
         const python_c = b.addTranslateC(.{ .root_source_file = b.path("python/src/python.h"), .target = target, .optimize = optimize, .link_libc = true });
-        python_c.addIncludePath(.{ .cwd_relative = include });
+        python_c.addIncludePath(b.graph.cwdRelativePath(include));
         // Translating needs libc's headers; the extension calls nothing in
         // libc, so the translated module links none.
         const python_mod = python_c.createModule();
@@ -113,7 +113,7 @@ pub fn build(b: *std.Build) void {
         if (windows) {
             const lib_dir = b.option([]const u8, "python-lib", "On Windows, the directory holding Python's python3.lib") orelse
                 @panic("-Dpython-lib names the directory holding python3.lib, on Windows");
-            ext_mod.addLibraryPath(.{ .cwd_relative = lib_dir });
+            ext_mod.addLibraryPath(b.graph.cwdRelativePath(lib_dir));
             ext_mod.linkSystemLibrary("python3", .{});
         } else {
             ext.linker_allow_shlib_undefined = true;
@@ -234,6 +234,17 @@ pub fn build(b: *std.Build) void {
     b.step("complexity", "Fail a function newly over its complexity limit (gnarl, from the PATH)").dependOn(&complexity.step);
     test_step.dependOn(&complexity.step);
 
+    // zigdep (github.com/kmoneil/zigdep) fails a use of a name the Zig
+    // building this has deprecated or removed, over the paths zigvet
+    // reads. --zig-exe reads the std of the zig running the build, the
+    // one that compiles the code. Always run: the build does not know
+    // what zigdep reads.
+    const zigdep = b.addSystemCommand(&.{ "zigdep", "build.zig", "src", "test", "tools", "examples", "python", "--zig-exe", b.graph.zig_exe });
+    zigdep.setCwd(b.path("."));
+    zigdep.has_side_effects = true;
+    b.step("zigdep", "Fail on a use of a name Zig has deprecated (zigdep, from the PATH)").dependOn(&zigdep.step);
+    test_step.dependOn(&zigdep.step);
+
     const fmt = b.addFmt(.{ .paths = &.{ b.path("build.zig"), b.path("src"), b.path("test"), b.path("tools"), b.path("examples"), b.path("python") } });
     b.step("fmt", "Format the Zig in build.zig, src/, test/, tools/ and examples/").dependOn(&fmt.step);
 }
@@ -244,7 +255,7 @@ pub fn build(b: *std.Build) void {
 /// own tests and its check over the suite's data held to
 /// test/suite-skip.txt, failing on a regression or a listed check that
 /// now passes. Returns the harness, null when the data is not fetched.
-fn addTests(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarget, optimize: std.builtin.Optimize, yaml: *std.Build.Module) ?*std.Build.Step.Compile {
+fn addTests(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, yaml: *std.Build.Module) ?*std.Build.Step.Compile {
     // The unit tests and the security suite hold construction to what
     // ParseOptions.max_depth and the guide say a level takes: the deepest
     // document the defaults take, on a 512 KiB stack. Those figures are
@@ -278,7 +289,7 @@ fn addTests(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarg
 /// The spec suite (test/spec.zig, karte t88): its own tests, and its
 /// harness run over test/spec's cases against YAML 1.2.2's text, as steps
 /// `step` depends on. Returns the harness.
-fn addSpecTests(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarget, optimize: std.builtin.Optimize, yaml: *std.Build.Module) *std.Build.Step.Compile {
+fn addSpecTests(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, yaml: *std.Build.Module) *std.Build.Step.Compile {
     const spec_mod = b.createModule(.{
         .root_source_file = b.path("test/spec.zig"),
         .target = target,
@@ -300,7 +311,7 @@ fn addSpecTests(b: *std.Build, step: *std.Build.Step, target: std.Build.Resolved
 /// drops the archive's executable bits, and the hash then differs.
 fn specRun(b: *std.Build, harness: *std.Build.Step.Compile) *std.Build.Step.Run {
     const run = b.addRunArtifact(harness);
-    run.addDirectoryArg(b.path("test/spec"));
+    run.addDirectoryArg2(b.path("test/spec"), .{});
     run.addFileArg(b.path("test/spec/yaml-1.2.2.md"));
     // It reads the cases as it runs, which the build does not see.
     run.has_side_effects = true;
@@ -308,7 +319,7 @@ fn specRun(b: *std.Build, harness: *std.Build.Step.Compile) *std.Build.Step.Run 
 }
 
 /// The `yaml` command's module, over `yaml`, built for `target`.
-fn cliModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.Optimize, yaml: *std.Build.Module, options: *std.Build.Step.Options) *std.Build.Module {
+fn cliModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, yaml: *std.Build.Module, options: *std.Build.Step.Options) *std.Build.Module {
     const m = b.createModule(.{
         .root_source_file = b.path("src/cli/main.zig"),
         .target = target,
@@ -324,8 +335,8 @@ fn cliModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.buil
 /// debug info holds the paths of the machine that built it.
 fn releaseBinary(b: *std.Build, query: std.Target.Query, name: []const u8, options: *std.Build.Step.Options) *std.Build.Step {
     const target = b.resolveTargetQuery(query);
-    const yaml = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = .ReleaseSafe });
-    const exe = b.addExecutable(.{ .name = "yaml", .root_module = cliModule(b, target, .ReleaseSafe, yaml, options) });
+    const yaml = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = .safe });
+    const exe = b.addExecutable(.{ .name = "yaml", .root_module = cliModule(b, target, .safe, yaml, options) });
     exe.root_module.strip = true;
     const install = b.addInstallArtifact(exe, .{
         .dest_dir = .{ .override = .{ .custom = "release" } },
@@ -337,7 +348,7 @@ fn releaseBinary(b: *std.Build, query: std.Target.Query, name: []const u8, optio
 
 /// The security suite (test/security, karte t44), a test per known
 /// attack on a YAML library, through the public API only.
-fn securityModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.Optimize, yaml: *std.Build.Module) *std.Build.Module {
+fn securityModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, yaml: *std.Build.Module) *std.Build.Module {
     return b.createModule(.{
         .root_source_file = b.path("test/security/security_test.zig"),
         .target = target,
@@ -352,13 +363,25 @@ fn securityModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std
 /// fetches it.
 fn suiteData(b: *std.Build) ?*std.Build.Dependency {
     if (!b.isRoot()) return null;
-    return b.lazyDependency("yaml_test_suite", .{});
+    return lazyDependency(b, "yaml_test_suite");
+}
+
+/// A lazy dependency, or null until it is fetched: what the deprecated
+/// `b.lazyDependency` did, in its own words. `dependencyLazy` marks the
+/// package needed before it fails, and the build runner fetches every
+/// marked package and configures again, so a null here configures the
+/// rest of the build (and asks for every other lazy package) rather than
+/// returning `error.LazyDependencyNeeded` through `build()`.
+fn lazyDependency(b: *std.Build, name: []const u8) ?*std.Build.Dependency {
+    return b.dependencyLazy(name, .{}) catch |err| switch (err) {
+        error.LazyDependencyNeeded => null,
+    };
 }
 
 /// A run of the suite harness over the suite's data, held to the skip list.
 fn suiteRun(b: *std.Build, harness: *std.Build.Step.Compile, suite_data: *std.Build.Dependency) *std.Build.Step.Run {
     const run = b.addRunArtifact(harness);
-    run.addDirectoryArg(suite_data.path("."));
+    run.addDirectoryArg2(suite_data.path("."), .{});
     run.addArg("--skip");
     run.addFileArg(b.path("test/suite-skip.txt"));
     // Its suite table is held to the counts, and `-- readme` writes it.
@@ -399,8 +422,8 @@ const libfyaml_sources = [_][]const u8{
 /// on a thread of its own hung: with libc and libfyaml linked, Zig
 /// 0.17.1's stack unwinder faulted in the testing allocator, and the
 /// fault handler waited on a lock the unwinder held.
-fn differential(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode) void {
-    const fy = b.lazyDependency("libfyaml", .{}) orelse return;
+fn differential(b: *std.Build, step: *std.Build.Step, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize) void {
+    const fy = lazyDependency(b, "libfyaml") orelse return;
     const suite = suiteData(b) orelse return;
     const c = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true });
     c.addIncludePath(b.path("tools/differential"));
@@ -422,6 +445,6 @@ fn differential(b: *std.Build, step: *std.Build.Step, target: std.Build.Resolved
     const check_mod = b.createModule(.{ .root_source_file = b.path("src/differential_test.zig"), .target = target, .optimize = optimize, .link_libc = true });
     check_mod.linkLibrary(lib);
     const check = b.addRunArtifact(b.addExecutable(.{ .name = "differential-suite", .root_module = check_mod }));
-    check.addDirectoryArg(suite.path("."));
+    check.addDirectoryArg2(suite.path("."), .{});
     step.dependOn(&check.step);
 }

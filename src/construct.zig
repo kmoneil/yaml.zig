@@ -1237,7 +1237,7 @@ const Shown = struct {
         const c = text[i];
         if (c < 0x20 or c == '"' or c == '\\' or !chars.isPrintable(text, i)) return false;
         if (len == 1) return true;
-        const point = std.unicode.utf8Decode(text[i..][0..len]) catch return false;
+        const point = chars.decodeUtf8(text[i..][0..len]) catch return false;
         return point != 0x85 and point != 0x2028 and point != 0x2029;
     }
 };

@@ -208,7 +208,7 @@ pub fn firstDifference(arena: Allocator, want: []const u8, got: []const u8) !?[]
 /// The checks known to fail: `<check> <case>` a line, `#` to the line's
 /// end a comment.
 pub const SkipList = struct {
-    entries: std.StringArrayHashMapUnmanaged(void) = .empty,
+    entries: std.array_hash_map.String(void) = .empty,
 
     pub const ParseError = error{BadSkipLine} || Allocator.Error;
 
@@ -268,7 +268,7 @@ pub const Tally = struct {
 /// Runs every check on every case it applies to, against the skip list.
 pub fn runAll(arena: Allocator, io: Io, root: Io.Dir, cases: []const suite.Case, skips: SkipList) !Tally {
     var tally: Tally = .{};
-    var used: std.StringArrayHashMapUnmanaged(void) = .empty;
+    var used: std.array_hash_map.String(void) = .empty;
     for (cases) |case| {
         for (std.enums.values(Check)) |check| {
             if (!check.applies(case)) continue;

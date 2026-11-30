@@ -10,7 +10,7 @@ const encoding = yaml.encoding;
 fn encode(gpa: std.mem.Allocator, text: []const u8, comptime unit: type, big: bool, bom: bool) ![]u8 {
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(gpa);
-    const endian: std.builtin.Endian = if (big) .big else .little;
+    const endian: std.lang.Endian = if (big) .big else .little;
     if (bom) try appendUnit(gpa, &out, unit, 0xFEFF, endian);
     var it = (try std.unicode.Utf8View.init(text)).iterator();
     while (it.nextCodepoint()) |cp| {
@@ -23,7 +23,7 @@ fn encode(gpa: std.mem.Allocator, text: []const u8, comptime unit: type, big: bo
     return out.toOwnedSlice(gpa);
 }
 
-fn appendUnit(gpa: std.mem.Allocator, out: *std.ArrayList(u8), comptime unit: type, value: unit, endian: std.builtin.Endian) !void {
+fn appendUnit(gpa: std.mem.Allocator, out: *std.ArrayList(u8), comptime unit: type, value: unit, endian: std.lang.Endian) !void {
     var buf: [@sizeOf(unit)]u8 = undefined;
     std.mem.writeInt(unit, &buf, value, endian);
     try out.appendSlice(gpa, &buf);

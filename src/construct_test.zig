@@ -174,12 +174,12 @@ test "an integer wider than 128 bits, from integer text and from a float" {
     // was: the largest below 2^256, -2^255, and past each edge.
     var buf: [64]u8 = undefined;
     const below = std.math.ldexp(@as(f64, (1 << 53) - 1), 203);
-    try testing.expectEqual(@as(u256, (1 << 53) - 1) << 203, try yaml.parseFromSliceLeaky(u256, gpa, try std.fmt.bufPrint(&buf, "{e}", .{below}), .{}));
-    try testing.expectEqual(std.math.minInt(i256), try yaml.parseFromSliceLeaky(i256, gpa, try std.fmt.bufPrint(&buf, "{e}", .{-std.math.ldexp(@as(f64, 1), 255)}), .{}));
+    try testing.expectEqual(@as(u256, (1 << 53) - 1) << 203, try yaml.parseFromSliceLeaky(u256, gpa, try std.mem.print(&buf, "{e}", .{below}), .{}));
+    try testing.expectEqual(std.math.minInt(i256), try yaml.parseFromSliceLeaky(i256, gpa, try std.mem.print(&buf, "{e}", .{-std.math.ldexp(@as(f64, 1), 255)}), .{}));
     try testing.expectEqual(-3, try yaml.parseFromSliceLeaky(i256, gpa, "-3.0", .{}));
     try testing.expectEqual(0, try yaml.parseFromSliceLeaky(u256, gpa, "-0.0", .{}));
-    try expectFailure(u256, try std.fmt.bufPrint(&buf, "{e}", .{std.math.ldexp(@as(f64, 1), 256)}), .{}, error.Overflow, 1, 1);
-    try expectFailure(i256, try std.fmt.bufPrint(&buf, "{e}", .{std.math.ldexp(@as(f64, 1), 255)}), .{}, error.Overflow, 1, 1);
+    try expectFailure(u256, try std.mem.print(&buf, "{e}", .{std.math.ldexp(@as(f64, 1), 256)}), .{}, error.Overflow, 1, 1);
+    try expectFailure(i256, try std.mem.print(&buf, "{e}", .{std.math.ldexp(@as(f64, 1), 255)}), .{}, error.Overflow, 1, 1);
     try expectFailure(u256, "1.5", .{}, error.UnexpectedType, 1, 1);
 }
 
