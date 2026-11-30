@@ -5,7 +5,7 @@
 .{
     // The release the code is judged by: a gnarl that counts otherwise
     // refuses --check.
-    .gnarl = "0.7.0",
+    .gnarl = "0.10.1",
     // What runs per byte, token, event or node: the scanner, parser,
     // composer and construction. Named one by one, since a glob over src
     // would also take test files (hot wins over cold on overlap): each
