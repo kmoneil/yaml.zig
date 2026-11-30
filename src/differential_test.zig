@@ -341,17 +341,17 @@ fn recordDisagreement(arena: std.mem.Allocator, path: []const u8, input: []const
     const a = try ours(arena, input);
     const b = try theirs(arena, input);
     if (agree(a, b) or known(input, a, b) != null) return;
-    const kind = try std.fmt.allocPrint(arena, "{}{s}{}{s}", .{ a.refused, a.message, b.refused, b.message });
+    const kind = try arena.print("{}{s}{}{s}", .{ a.refused, a.message, b.refused, b.message });
     const kind_hash = std.hash.Wyhash.hash(0, kind);
     if (recorded[kind_hash % recorded.len].fetchAdd(1, .monotonic) >= 5) return;
     const io = testing.io;
     var dir = try std.Io.Dir.cwd().createDirPathOpen(io, path, .{});
     defer dir.close(io);
     const dp: Dump = .{ .io = io, .dir = dir };
-    const stem = try std.fmt.allocPrint(arena, "{x:0>16}-{x:0>16}", .{ kind_hash, std.hash.Wyhash.hash(0, input) });
-    try dir.writeFile(io, .{ .sub_path = try std.fmt.allocPrint(arena, "{s}.yaml", .{stem}), .data = input });
-    try writeReading(dp, try std.fmt.allocPrint(arena, "{s}.ours", .{stem}), a);
-    try writeReading(dp, try std.fmt.allocPrint(arena, "{s}.theirs", .{stem}), b);
+    const stem = try arena.print("{x:0>16}-{x:0>16}", .{ kind_hash, std.hash.Wyhash.hash(0, input) });
+    try dir.writeFile(io, .{ .sub_path = try arena.print("{s}.yaml", .{stem}), .data = input });
+    try writeReading(dp, try arena.print("{s}.ours", .{stem}), a);
+    try writeReading(dp, try arena.print("{s}.theirs", .{stem}), b);
 }
 
 /// Where `dump` writes each disagreement: SEED.yaml its input, SEED.ours
@@ -375,7 +375,7 @@ fn writeReading(d: Dump, name: []const u8, o: Outcome) !void {
 /// `differential-suite dump N DIR` writes every one to DIR as well, for
 /// a third reader to sort (`Dump`).
 fn triage(gpa: std.mem.Allocator, n: usize, dump: ?Dump) !void {
-    var kinds: std.StringArrayHashMapUnmanaged(usize) = .empty;
+    var kinds: std.array_hash_map.String(usize) = .empty;
     defer kinds.deinit(gpa);
     var keys: std.heap.ArenaAllocator = .init(gpa);
     defer keys.deinit();
@@ -391,12 +391,12 @@ fn triage(gpa: std.mem.Allocator, n: usize, dump: ?Dump) !void {
         const a = try ours(arena, input);
         const b = try theirs(arena, input);
         if (agree(a, b) or known(input, a, b) != null) continue;
-        const key = try std.fmt.allocPrint(keys.allocator(), "yaml.zig {s}{s}; libfyaml {s}{s}", .{ if (a.refused) "refused: " else "read", a.message, if (b.refused) "refused: " else "read", b.message });
+        const key = try keys.allocator().print("yaml.zig {s}{s}; libfyaml {s}{s}", .{ if (a.refused) "refused: " else "read", a.message, if (b.refused) "refused: " else "read", b.message });
         if (dump) |dp| {
             var name: [32]u8 = undefined;
-            try dp.dir.writeFile(dp.io, .{ .sub_path = try std.fmt.bufPrint(&name, "{d}.yaml", .{seed}), .data = input });
-            try writeReading(dp, try std.fmt.bufPrint(&name, "{d}.ours", .{seed}), a);
-            try writeReading(dp, try std.fmt.bufPrint(&name, "{d}.theirs", .{seed}), b);
+            try dp.dir.writeFile(dp.io, .{ .sub_path = try std.mem.print(&name, "{d}.yaml", .{seed}), .data = input });
+            try writeReading(dp, try std.mem.print(&name, "{d}.ours", .{seed}), a);
+            try writeReading(dp, try std.mem.print(&name, "{d}.theirs", .{seed}), b);
         }
         const entry = try kinds.getOrPut(gpa, key);
         if (!entry.found_existing) {
@@ -462,11 +462,11 @@ pub fn main(init: std.process.Init) !void {
     while (try walker.next(io)) |entry| {
         if (entry.kind != .file or !std.mem.eql(u8, entry.basename, "in.yaml")) continue;
         count += 1;
-        const case = std.fs.path.dirname(entry.path) orelse ".";
+        const case = std.Io.Dir.path.dirname(entry.path) orelse ".";
         const input = try dir.readFileAlloc(io, entry.path, arena, .limited(1 << 20));
         const b = try theirs(arena, input);
-        const invalid = if (dir.statFile(io, try std.fs.path.join(arena, &.{ case, "error" }), .{})) |_| true else |_| false;
-        const as_suite = if (invalid) b.refused else !b.refused and std.mem.eql(u8, b.events, try dir.readFileAlloc(io, try std.fs.path.join(arena, &.{ case, "test.event" }), arena, .limited(1 << 20)));
+        const invalid = if (dir.statFile(io, try std.Io.Dir.path.join(arena, &.{ case, "error" }), .{})) |_| true else |_| false;
+        const as_suite = if (invalid) b.refused else !b.refused and std.mem.eql(u8, b.events, try dir.readFileAlloc(io, try std.Io.Dir.path.join(arena, &.{ case, "test.event" }), arena, .limited(1 << 20)));
         if (!as_suite) {
             problems += 1;
             std.debug.print("{s}: libfyaml through the shim is not the suite\n", .{case});

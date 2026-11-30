@@ -114,7 +114,7 @@ test "yaml, each command end to end" {
 
 test "skill --install refuses a link, as Homebrew's, and leaves what it points to" {
     // Making a link on Windows needs a privilege a test cannot count on.
-    if (@import("builtin").os.tag == .windows) return error.SkipZigTest;
+    if (@import("builtin").target.os.tag == .windows) return error.SkipZigTest;
     const io = std.testing.io;
     const gpa = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{});

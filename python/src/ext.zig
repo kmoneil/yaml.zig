@@ -147,7 +147,7 @@ const Builder = struct {
     /// PyYAML's safe loader does: `!!python/...`, a custom tag, and on a
     /// collection any but its own kind's (`!!set` and `!!omap` among them).
     fn unknownTag(b: *Builder, node: *const Node) Raised {
-        const message = std.fmt.allocPrint(b.gpa, "could not determine a constructor for the tag '{s}'", .{node.tag orelse ""}) catch return noMemory();
+        const message = b.gpa.print("could not determine a constructor for the tag '{s}'", .{node.tag orelse ""}) catch return noMemory();
         return raise(message, node.start);
     }
 
@@ -265,7 +265,7 @@ fn integer(gpa: std.mem.Allocator, s: yaml.schema.Schema, text: []const u8, mark
     if (std.mem.findScalar(u8, text, ':') == null) return bigInteger(gpa, s, text);
     // Sexagesimal, which Python does not read: through an i128.
     const n = s.int(i128, text) orelse return raise("the integer is too large", mark);
-    const z = std.fmt.allocPrintSentinel(gpa, "{d}", .{n}, 0) catch return noMemory();
+    const z = gpa.printSentinel("{d}", .{n}, 0) catch return noMemory();
     defer gpa.free(z);
     return c.PyLong_FromString(z.ptr, null, 10) orelse error.Raised;
 }
@@ -644,7 +644,7 @@ const Dumper = struct {
         const name = c.PyObject_GetAttrString(t, "__name__") orelse return error.Raised;
         defer c.Py_DecRef(name);
         const text = try d.utf8(name);
-        const message = std.fmt.allocPrint(d.gpa, "cannot represent an object of type {s}: pyyaml-zig writes dict, list, tuple, str, int, float, bool, None, date and datetime", .{text}) catch return noMemory();
+        const message = d.gpa.print("cannot represent an object of type {s}: pyyaml-zig writes dict, list, tuple, str, int, float, bool, None, date and datetime", .{text}) catch return noMemory();
         return raiseAs(.representer, message, null);
     }
 };

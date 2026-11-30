@@ -36,7 +36,7 @@ fetch() {
 
 # The document, and yaml.zig built ReleaseFast as a consumer ships it.
 (cd "$root" && zig build bench -- write "$doc")
-(cd "$work" && zig build-exe -O ReleaseFast -lc --dep yaml -Mroot="$root/tools/bench.zig" -Myaml="$root/src/root.zig" -femit-bin="$work/bin/yaml-zig")
+(cd "$work" && zig build-exe -O fast -lc --dep yaml -Mroot="$root/tools/bench.zig" -Myaml="$root/src/root.zig" -femit-bin="$work/bin/yaml-zig")
 
 if have cc; then
   fetch https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz "$work/dl/libyaml.tar.gz" c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4

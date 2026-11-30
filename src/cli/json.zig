@@ -76,8 +76,8 @@ fn keyText(arena: Allocator, key: Value) WriteError![]const u8 {
         .string, .number_string => |text| text,
         .null => "null",
         .bool => |b| if (b) "true" else "false",
-        .integer => |i| try std.fmt.allocPrint(arena, "{d}", .{i}),
-        .float => |x| if (std.math.isFinite(x)) try std.fmt.allocPrint(arena, "{d}", .{x}) else error.NotJson,
+        .integer => |i| try arena.print("{d}", .{i}),
+        .float => |x| if (std.math.isFinite(x)) try arena.print("{d}", .{x}) else error.NotJson,
         .sequence, .mapping => error.NotJson,
     };
 }

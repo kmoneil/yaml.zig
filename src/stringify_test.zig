@@ -166,7 +166,7 @@ test "round trip: Value, and std's array hash maps" {
     const again = try yaml.parseFromSliceLeaky(yaml.Value, a, text, .{});
     try testing.expectEqualDeep(value, again);
 
-    var map: std.StringArrayHashMapUnmanaged(u32) = .empty;
+    var map: std.array_hash_map.String(u32) = .empty;
     try map.put(a, "one", 1);
     try map.put(a, "two", 2);
     const map_text = try yaml.stringifyAlloc(a, map, .{});

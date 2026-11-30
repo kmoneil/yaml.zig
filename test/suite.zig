@@ -106,8 +106,8 @@ fn readCase(arena: Allocator, io: Io, root: Io.Dir, name: []const u8) !Case {
 
 /// Whether `dir`'s `sub` directory holds a file named `file`.
 fn holds(io: Io, dir: Io.Dir, sub: []const u8, file: []const u8) !bool {
-    var buf: [std.fs.max_path_bytes]u8 = undefined;
-    const path = try std.fmt.bufPrint(&buf, "{s}/{s}", .{ sub, file });
+    var buf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const path = try std.mem.print(&buf, "{s}/{s}", .{ sub, file });
     dir.access(io, path, .{}) catch |err| switch (err) {
         error.FileNotFound => return false,
         else => return err,
@@ -197,7 +197,7 @@ test "collect: plain tests, variants, and the index directories left out" {
         .{ "tags/flow/===", "an index, not a test\n" },
     };
     for (files) |file| {
-        if (std.fs.path.dirname(file[0])) |dir| try tmp.dir.createDirPath(io, dir);
+        if (std.Io.Dir.path.dirname(file[0])) |dir| try tmp.dir.createDirPath(io, dir);
         try tmp.dir.writeFile(io, .{ .sub_path = file[0], .data = file[1] });
     }
 

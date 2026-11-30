@@ -198,7 +198,7 @@ fn built(gpa: Allocator, count: usize) ![]Record {
         try env.put(gpa, "A", "x");
         try env.put(gpa, "B", "y");
         r.* = .{
-            .name = try std.fmt.allocPrint(gpa, "service-{d}", .{i}),
+            .name = try gpa.print("service-{d}", .{i}),
             .id = @intCast(i),
             .ratio = @as(f64, @floatFromInt(i % 100)) / 100,
             .enabled = true,
@@ -217,7 +217,7 @@ fn peakResident() usize {
     const rusage = std.posix.getrusage(std.posix.rusage.SELF);
     const max: usize = @intCast(rusage.maxrss);
     // Linux counts KiB, macOS bytes.
-    return if (@import("builtin").os.tag == .linux) max * 1024 else max;
+    return if (@import("builtin").target.os.tag == .linux) max * 1024 else max;
 }
 
 /// `rss STAGE [records]`: one run of the stage, and the resident memory

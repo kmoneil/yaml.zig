@@ -54,7 +54,7 @@ const Linter = struct {
 
     fn warn(l: *Linter, rule: Rule, mark: Mark, comptime fmt: []const u8, args: anytype) Allocator.Error!void {
         if (l.options.allow.contains(rule)) return;
-        try l.warnings.append(l.arena, .{ .rule = rule, .mark = mark, .message = try std.fmt.allocPrint(l.arena, fmt, args) });
+        try l.warnings.append(l.arena, .{ .rule = rule, .mark = mark, .message = try l.arena.print(fmt, args) });
     }
 
     /// One document's nodes, without recursion: each scalar's readings,

@@ -58,10 +58,18 @@ const Check = struct {
     /// The example files some document shows.
     shown: std.StringHashMapUnmanaged(void) = .empty,
     problems: usize = 0,
+    /// Where a problem is written: stderr when null, as `main` has it, or
+    /// a test's buffer, so a test that expects one prints nothing.
+    report: ?*Io.Writer = null,
 
     fn problem(c: *Check, comptime fmt: []const u8, args: anytype) void {
-        std.debug.print(fmt ++ "\n", args);
         c.problems += 1;
+        if (c.report) |w| {
+            // A test's buffer too small shows in the text it then checks.
+            w.print(fmt ++ "\n", args) catch {};
+        } else {
+            std.debug.print(fmt ++ "\n", args);
+        }
     }
 
     /// Compares each marked block in one document with its file, and
@@ -136,11 +144,14 @@ test "an example imported only on a commented line is not run, and is reported" 
     try tmp.dir.writeFile(io, .{ .sub_path = "examples/b.zig", .data = "" });
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
-    var c: Check = .{ .arena = arena.allocator(), .io = io, .dir = tmp.dir, .fix = false };
+    var buf: [256]u8 = undefined;
+    var report: Io.Writer = .fixed(&buf);
+    var c: Check = .{ .arena = arena.allocator(), .io = io, .dir = tmp.dir, .fix = false, .report = &report };
     try c.shown.put(c.arena, "examples/a.zig", {});
     try c.shown.put(c.arena, "examples/b.zig", {});
     try c.examples();
     try std.testing.expectEqual(1, c.problems);
+    try std.testing.expectEqualStrings("examples/b.zig is not imported by examples/all.zig, so it never runs\n", report.buffered());
 }
 
 /// README.md, then docs/*.md in name order.

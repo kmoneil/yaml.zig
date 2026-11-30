@@ -131,7 +131,7 @@ fn readCases(arena: Allocator, io: Io, path: []const u8) ![]const File {
             std.debug.print("spec: {s}/{s}: {f}\n", .{ path, p, &diagnostic });
             return err;
         };
-        file.* = .{ .path = try std.fs.path.join(arena, &.{ path, p }), .cases = cases };
+        file.* = .{ .path = try std.Io.Dir.path.join(arena, &.{ path, p }), .cases = cases };
     }
     return files;
 }
@@ -190,7 +190,7 @@ fn run(arena: Allocator, case: Case) !?[]const u8 {
 /// `text`, UTF-8, written in `encoding`: a character past U+FFFF in
 /// UTF-16 as its surrogate pair.
 fn encode(arena: Allocator, text: []const u8, encoding: yaml.encoding.Encoding) ![]const u8 {
-    const endian: std.builtin.Endian = switch (encoding) {
+    const endian: std.lang.Endian = switch (encoding) {
         .utf8 => return text,
         .utf16le, .utf32le => .little,
         .utf16be, .utf32be => .big,
@@ -211,7 +211,7 @@ fn encode(arena: Allocator, text: []const u8, encoding: yaml.encoding.Encoding) 
     return out.items;
 }
 
-fn appendUnit(comptime T: type, arena: Allocator, out: *std.ArrayList(u8), unit: T, endian: std.builtin.Endian) !void {
+fn appendUnit(comptime T: type, arena: Allocator, out: *std.ArrayList(u8), unit: T, endian: std.lang.Endian) !void {
     var buf: [@sizeOf(T)]u8 = undefined;
     std.mem.writeInt(T, &buf, unit, endian);
     try out.appendSlice(arena, &buf);
@@ -379,7 +379,7 @@ fn treeEvents(arena: Allocator, tree: []const u8) ![]const u8 {
 /// prose of each numbered section, both normalized (`normalize`).
 const Spec = struct {
     productions: []const Production,
-    sections: std.StringArrayHashMapUnmanaged([]const u8),
+    sections: std.array_hash_map.String([]const u8),
 
     const Production = struct {
         name: []const u8,
@@ -391,7 +391,7 @@ const Spec = struct {
     /// `# Chapter #.`; a fenced block beginning `[#]` is a production.
     fn read(arena: Allocator, md: []const u8) !Spec {
         var productions: std.ArrayList(Production) = .empty;
-        var sections: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
+        var sections: std.array_hash_map.String([]const u8) = .empty;
         var numbers: [4]u16 = @splat(0);
         var section: []const u8 = "";
         var prose: std.ArrayList(u8) = .empty;

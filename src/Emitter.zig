@@ -1035,7 +1035,7 @@ fn writeDoubleQuoted(e: *Emitter, value: []const u8) Error!void {
         }
         const len = std.unicode.utf8ByteSequenceLength(value[i]) catch 1;
         // emitScalar validated the value as UTF-8.
-        const point = std.unicode.utf8Decode(value[i..][0..len]) catch unreachable;
+        const point = chars.decodeUtf8(value[i..][0..len]) catch unreachable;
         if (escapeOf(point)) |escape| {
             try e.writeAscii(escape);
         } else if (!chars.isPrintable(value, i)) {
@@ -1076,9 +1076,9 @@ fn escapeOf(point: u21) ?[]const u8 {
 /// `\x`, `\u` or `\U` and the hex digits of `point`; the longest, `\U`
 /// and eight, fills `buf`.
 fn hexEscape(buf: *[10]u8, point: u21) []const u8 {
-    if (point <= 0xFF) return std.fmt.bufPrint(buf, "\\x{X:0>2}", .{point}) catch unreachable;
-    if (point <= 0xFFFF) return std.fmt.bufPrint(buf, "\\u{X:0>4}", .{point}) catch unreachable;
-    return std.fmt.bufPrint(buf, "\\U{X:0>8}", .{point}) catch unreachable;
+    if (point <= 0xFF) return std.mem.print(buf, "\\x{X:0>2}", .{point}) catch unreachable;
+    if (point <= 0xFFFF) return std.mem.print(buf, "\\u{X:0>4}", .{point}) catch unreachable;
+    return std.mem.print(buf, "\\U{X:0>8}", .{point}) catch unreachable;
 }
 
 /// Writes a block scalar's indicators after its `|` or `>`: an

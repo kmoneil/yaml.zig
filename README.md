@@ -320,7 +320,7 @@ brew install kmoneil/tap/yaml
 ```
 
 Each [release](https://github.com/kmoneil/yaml.zig/releases) also has
-the binary for Windows, and `zig build -Doptimize=ReleaseSafe` builds it
+the binary for Windows, and `zig build -Doptimize=safe` builds it
 from source into `zig-out/bin/yaml`.
 
 ```console
@@ -449,8 +449,9 @@ the test that shows yaml.zig holds up. `zig build security` runs them.
 
 - `zig build test`: the unit tests, the examples in this README and the
   guide, the yaml-test-suite, the `yaml` command end to end, the fuzz
-  targets' seeds, and the [zigvet](https://github.com/kmoneil/zigvet)
-  and [gnarl](https://github.com/kmoneil/gnarl) checks (install both
+  targets' seeds, and the [zigvet](https://github.com/kmoneil/zigvet),
+  [gnarl](https://github.com/kmoneil/gnarl) and
+  [zigdep](https://github.com/kmoneil/zigdep) checks (install all three
   from their releases; gnarl at the version `complexity.zon` names).
 - `zig build test-release`: the tests again, in ReleaseSafe and
   ReleaseFast.

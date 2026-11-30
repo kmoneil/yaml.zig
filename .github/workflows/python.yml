@@ -49,7 +49,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           include=$(python -c "import sysconfig; print(sysconfig.get_paths()['include'])")
-          args=(python -Doptimize=ReleaseFast "-Dtarget=$TARGET" "-Dpython-include=$include")
+          args=(python -Doptimize=fast "-Dtarget=$TARGET" "-Dpython-include=$include")
           if [ "$RUNNER_OS" = Windows ]; then
             args+=("-Dpython-lib=$(python -c "import os, sys; print(os.path.join(sys.base_prefix, 'libs'))")")
           fi

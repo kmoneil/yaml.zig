@@ -8,6 +8,7 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const Diagnostic = @import("Diagnostic.zig");
+const chars = @import("chars.zig");
 
 /// The encodings a YAML stream may be in.
 pub const Encoding = enum { utf8, utf16le, utf16be, utf32le, utf32be };
@@ -77,7 +78,7 @@ fn validateUtf8(bytes: []const u8, diagnostic: ?*Diagnostic) Error![]const u8 {
     while (i < bytes.len) {
         const len = std.unicode.utf8ByteSequenceLength(bytes[i]) catch break;
         if (i + len > bytes.len) break;
-        _ = std.unicode.utf8Decode(bytes[i..][0..len]) catch break;
+        _ = chars.decodeUtf8(bytes[i..][0..len]) catch break;
         i += len;
     }
     return invalid(diagnostic, i, "this is not valid UTF-8");

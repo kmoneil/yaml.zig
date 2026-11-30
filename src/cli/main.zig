@@ -164,7 +164,7 @@ fn parseArgs(arena: Allocator, argv: []const []const u8) Allocator.Error!Parsed 
     if (std.mem.eql(u8, argv[0], "--help") or std.mem.eql(u8, argv[0], "-h")) return .help;
     if (std.mem.eql(u8, argv[0], "--version")) return .version;
     const command = std.meta.stringToEnum(Command, argv[0]) orelse
-        return .{ .usage_error = try std.fmt.allocPrint(arena, "no command `{s}`: " ++ commands, .{argv[0]}) };
+        return .{ .usage_error = try arena.print("no command `{s}`: " ++ commands, .{argv[0]}) };
     var options: Options = .{};
     var operands: std.ArrayList([]const u8) = .empty;
     var i: usize = 1;
@@ -184,7 +184,7 @@ fn parseArgs(arena: Allocator, argv: []const []const u8) Allocator.Error!Parsed 
         }
         if (std.mem.eql(u8, arg, "--help")) return .help;
         i += 1;
-        if (i == argv.len) return .{ .usage_error = try std.fmt.allocPrint(arena, "{s} needs a value", .{arg}) };
+        if (i == argv.len) return .{ .usage_error = try arena.print("{s} needs a value", .{arg}) };
         if (try setOption(arena, &options, arg, argv[i])) |why| return .{ .usage_error = why };
     }
     if (try wrongOperands(arena, command, operands.items.len)) |why| return .{ .usage_error = why };
@@ -200,7 +200,7 @@ fn wrongOperands(arena: Allocator, command: Command, n: usize) Allocator.Error!?
         .skill => .{ 0, 0, "no file" },
     };
     if (n >= want[0] and n <= want[1]) return null;
-    return try std.fmt.allocPrint(arena, "{t} takes {s}", .{ command, want[2] });
+    return try arena.print("{t} takes {s}", .{ command, want[2] });
 }
 
 /// Sets the option `name` to `value`; what is wrong with them if they do
@@ -235,7 +235,7 @@ fn setLintOption(arena: Allocator, options: *Options, name: []const u8, value: [
     } else if (std.mem.eql(u8, name, "--max-line")) {
         options.max_line = std.fmt.parseInt(usize, value, 10) catch return "--max-line is a number";
     } else {
-        return try std.fmt.allocPrint(arena, "no option {s}", .{name});
+        return try arena.print("no option {s}", .{name});
     }
     return null;
 }
@@ -683,8 +683,8 @@ fn skill(arena: Allocator, io: Io, out: *Io.Writer, args: Args) !u8 {
         try out.writeAll(skill_text);
         return 0;
     };
-    const sub = try std.fs.path.join(arena, &.{ dir, "yaml" });
-    const path = try std.fs.path.join(arena, &.{ sub, "SKILL.md" });
+    const sub = try std.Io.Dir.path.join(arena, &.{ dir, "yaml" });
+    const path = try std.Io.Dir.path.join(arena, &.{ sub, "SKILL.md" });
     // A link there is another install's, as Homebrew's is (docs/cli.md),
     // and keeps the skill current by itself. Writing through it would
     // change that install's copy, and createDirPath refuses it as NotDir,
