@@ -320,7 +320,7 @@ brew install kmoneil/tap/yaml
 ```
 
 Each [release](https://github.com/kmoneil/yaml.zig/releases) also has
-the binary for Windows, and `zig build -Doptimize=ReleaseSafe` builds it
+the binary for Windows, and `zig build -Doptimize=safe` builds it
 from source into `zig-out/bin/yaml`.
 
 ```console
